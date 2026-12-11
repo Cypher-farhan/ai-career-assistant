@@ -5,8 +5,8 @@ import '../view_models/career_profile_view_model.dart';
 class CareerBinding extends Bindings {
   @override
   void dependencies() {
-    Get.put(ApiService(), permanent: true);
-    Get.lazyPut(() => CareerRepository(apiService: Get.find<ApiService>()));
-    Get.lazyPut(() => CareerProfileViewModel(repository: Get.find<CareerRepository>()));
+    Get.lazyPut(() => ApiService());
+    Get.lazyPut(() => CareerRepository(Get.find<ApiService>()));
+    Get.lazyPut(() => CareerProfileViewModel(Get.find<CareerRepository>()));
   }
 }
