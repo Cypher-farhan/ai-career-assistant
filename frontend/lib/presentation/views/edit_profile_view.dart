@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 import '../../data/models/career_profile_model.dart';
 import '../view_models/career_profile_view_model.dart';
 class EditProfileView extends StatefulWidget {
-  final CareerProfileModel profile;
-  const EditProfileView({super.key, required this.profile});
+  final CareerProfileModel? profile;
+  const EditProfileView({super.key, this.profile});
   @override
   State<EditProfileView> createState() => _EditProfileViewState();
 }
@@ -15,20 +15,20 @@ class _EditProfileViewState extends State<EditProfileView> {
   final skill = TextEditingController();
   late final List<String> skills;
   @override
-  void initState() { super.initState(); final p = widget.profile; name = TextEditingController(text:p.name); profession = TextEditingController(text:p.profession); experience = TextEditingController(text:p.experience.toString()); target = TextEditingController(text:p.targetRole); goal = TextEditingController(text:p.learningGoal); skills = [...p.skills]; }
+  void initState() { super.initState(); final p = widget.profile ?? const CareerProfileModel(name:'', profession:'', experience:0, skills:[], targetRole:'', learningGoal:''); name = TextEditingController(text:p.name); profession = TextEditingController(text:p.profession); experience = TextEditingController(text:p.experience.toString()); target = TextEditingController(text:p.targetRole); goal = TextEditingController(text:p.learningGoal); skills = [...p.skills]; }
   @override
   void dispose() { for (final c in [name, profession, experience, target, goal, skill]) { c.dispose(); } super.dispose(); }
   void addSkill() { final s = skill.text.trim(); if (s.isNotEmpty && !skills.contains(s)) { setState(() => skills.add(s)); } skill.clear(); }
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
     addSkill();
-    final ok = await vm.saveProfile(CareerProfileModel(name:name.text.trim(), profession:profession.text.trim(), experience:double.parse(experience.text.trim()), skills:[...skills], targetRole:target.text.trim(), learningGoal:goal.text.trim()));
+    final ok = await vm.saveProfile(CareerProfileModel(name:name.text.trim(), profession:profession.text.trim(), experience:double.parse(experience.text.trim()), skills:[...skills], targetRole:target.text.trim(), learningGoal:goal.text.trim()), creating: widget.profile == null);
     if (ok && mounted) { Navigator.of(context).pop(); Get.snackbar('Success', 'Profile saved successfully'); }
   }
   Widget field(String label, TextEditingController c, {String? Function(String?)? validator, TextInputType? keyboard}) => Padding(padding: const EdgeInsets.only(bottom:16), child: TextFormField(controller:c, decoration:InputDecoration(labelText:label), validator:validator, keyboardType:keyboard));
   String? requiredText(String? s) => (s?.trim().length ?? 0) < 2 ? 'Enter at least 2 characters' : null;
   @override
-  Widget build(BuildContext context) => Obx(() => Scaffold(appBar:AppBar(title:const Text('Edit career profile')), body:SafeArea(child:Form(key:form, child:ListView(padding:const EdgeInsets.all(20), children:[
+  Widget build(BuildContext context) => Obx(() => Scaffold(appBar:AppBar(title:Text(widget.profile == null ? 'Create career profile' : 'Edit career profile')), body:SafeArea(child:Form(key:form, child:ListView(padding:const EdgeInsets.all(20), children:[
     Text('Tell us about yourself', style:Theme.of(context).textTheme.headlineSmall), const SizedBox(height:20),
     field('Full name',name,validator:requiredText), field('Profession',profession,validator:requiredText),
     field('Experience (years)',experience,keyboard:const TextInputType.numberWithOptions(decimal:true),validator:(s){final n=double.tryParse(s?.trim() ?? ''); return n==null || !n.isFinite || n<0 || n>60 ? 'Enter experience between 0 and 60' : null;}),
