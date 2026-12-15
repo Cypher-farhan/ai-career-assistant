@@ -83,6 +83,6 @@ def delete_profile():
     profile_data = None
 
     return {
-        "status": True,
+        " status": True,
         "message": "Profile deleted successfully"
-    }
+    } 
