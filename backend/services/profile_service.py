@@ -1,76 +1,105 @@
 from fastapi import HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+
 from models.career_profile import CareerProfile
+from models.profile_db import ProfileDB
 
 
 class ProfileService:
 
-    def __init__(self):
+    def __init__(self, db: Session):
+        self.db = db
 
-        self._profile = CareerProfile(
-            name="Demo User",
-            profession="Flutter Developer",
-            experience=2,
-            skills=["Flutter", "Dart"],
-            target_role="AI Developer",
-            learning_goal="Generative AI"
-        )
+    def _find_profile(self):
+
+        return self.db.get(ProfileDB, 1)
+
+    # GET PROFILE
 
     def get_profile(self):
 
-        if self._profile is None:
+        profile = self._find_profile()
+
+        if profile is None:
             raise HTTPException(
                 status_code=404,
                 detail="Profile not found"
             )
 
-        return self._profile
+        return profile
+
+    # CREATE PROFILE
 
     def create_profile(self, profile: CareerProfile):
 
-        if self._profile is not None:
+        existing_profile = self._find_profile()
+
+        if existing_profile is not None:
             raise HTTPException(
                 status_code=409,
                 detail="Profile already exists"
             )
 
-        self._profile = profile
+        new_profile = ProfileDB(
+            id=1,
+            **profile.model_dump()
+        )
+
+        self.db.add(new_profile)
+
+        try:
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="Profile already exists"
+            )
+
+        self.db.refresh(new_profile)
 
         return {
             "status": True,
             "message": "Profile created successfully",
-            "data": self._profile.model_dump()
+            "data": CareerProfile.model_validate(
+                new_profile
+            ).model_dump()
         }
+
+    # UPDATE PROFILE
 
     def update_profile(self, profile: CareerProfile):
 
-        if self._profile is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Profile not found"
-            )
+        existing_profile = self.get_profile()
 
-        self._profile = profile
+        for key, value in profile.model_dump().items():
+
+            setattr(existing_profile, key, value)
+
+        self.db.commit()
+
+        self.db.refresh(existing_profile)
 
         return {
             "status": True,
             "message": "Profile updated successfully",
-            "data": self._profile.model_dump()
+            "data": CareerProfile.model_validate(
+                existing_profile
+            ).model_dump()
         }
+
+    # DELETE PROFILE
 
     def delete_profile(self):
 
-        if self._profile is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Profile not found"
-            )
+        profile = self.get_profile()
 
-        self._profile = None
+        self.db.delete(profile)
+
+        self.db.commit()
 
         return {
             "status": True,
             "message": "Profile deleted successfully"
         }
-
-
-profile_service = ProfileService()
